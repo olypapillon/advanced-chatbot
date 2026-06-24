@@ -1,0 +1,19 @@
+[project]
+name = "advanced-chatbot"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+
+dependencies = [
+    "nltk>=3.9.4",
+    "numpy<2",
+    "pycodestyle>=2.14.0",
+    "torch<=2.2.2",
+    "spacy>=3.7",
+    # transformers 5.x / sentence-transformers 5.x need torch>=2.4, but torch is
+    # pinned to 2.2.2 (last version with macOS Intel wheels), so pin these down.
+    "transformers<5",
+    "sentence-transformers>=2.3,<3",
+    "yfinance>=0.2",
+]
