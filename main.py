@@ -92,10 +92,6 @@ class ChatbotAssistant:
                     known.add(match)
         return [1 if word in known else 0 for word in self.vocabulary]
 
-    def extract_entities(self, text):
-        doc = self.entity(text)
-        return [(ent.text, ent.label_) for ent in doc.ents]
-
     def build_vocab_embeddings(self):
         self.vocab_embeddings = self.embedder.encode(
             self.vocabulary, convert_to_tensor=True

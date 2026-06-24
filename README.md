@@ -16,9 +16,9 @@ recognition, price extraction, and live stock lookups.
   embedded with `sentence-transformers` (`all-MiniLM-L6-v2`) and mapped to their
   closest known vocabulary word (cosine similarity above a threshold), so
   synonyms and near-misses still activate the right features.
-- **Named entity recognition** — every message is run through spaCy
-  (`en_core_web_sm`); detected entities (people, orgs, places, dates, numbers)
-  are printed.
+- **Named entity recognition** — messages are run through spaCy
+  (`en_core_web_sm`) to detect entities (numbers, items, etc.); these aren't
+  shown to the user but feed the price extraction below.
 - **Price extraction** — for messages like *"get price of 5 bananas"*, spaCy's
   NER pulls the quantity out as a `CARDINAL` entity and its part-of-speech tags
   find the item noun, which is looked up in a small price list to compute a
@@ -43,9 +43,6 @@ uv sync
 uv run python -m spacy download en_core_web_sm
 ```
 
-> **Note on PyTorch:** `torch` is pinned to `2.2.2` (the last release with macOS
-> Intel wheels), so `transformers` and `sentence-transformers` are pinned to
-> versions compatible with that — `transformers<5` and `sentence-transformers<3`.
 
 ## Usage
 
@@ -57,11 +54,69 @@ On first run the model trains on `intents.json` and saves `chatbot_model.pth` +
 `dimensions.json`; later runs load the saved model. Type messages at the prompt
 and `/quit` to exit.
 
+### Examples
+
+**Small talk** — the message is classified into an intent and one of its
+responses is chosen at random:
+
+```
+Enter Message: Hello
+Good to see you again!
+Enter Message: Goodbye
+Sad to see you go :(
+```
+
+**Questions** — knowledge intents reply with a fixed response:
+
+```
+Enter Message: What is coding?
+Programing, coding or software development, means writing computer code to automate tasks.
+Enter Message: Where can I learn to code?
+Check out my blog channel
+```
+
+**Price extraction** — spaCy pulls the quantity (`CARDINAL`) and the item noun,
+then looks the item up in the price list and prints the total (the `price`
+intent itself has no text response):
+
 ```
 Enter Message: get price of 5 bananas
-Entities: [('5', 'CARDINAL')]
-  5 x banana = $2.50
-Let me work out that price for you.
+5 banana x 0.5 = $2.50
+Enter Message: How much for 3 apples
+3 apple x 0.3 = $0.90
+Enter Message: Cost of 4 mangoes
+4 mango x 1.2 = $2.40
+Enter Message: Price of milk
+1 milk x 1.5 = $1.50
+```
+
+Items that aren't in the price list are handled gracefully:
+
+```
+Enter Message: What is the price of 3 pineapples
+Sorry, I don't have a price for that
+```
+
+**Live stocks** — the `stocks` intent fetches real quotes via `yfinance`
+(values vary with the market):
+
+```
+Enter Message: What are my stocks?
+Your portfolio:
+  AAPL: $297.04
+  META: $559.58
+  NVDA: $199.12
+  GS: $1,081.08
+Here are your stocks!
+```
+
+**Fuzzy word matching** — words outside the training vocabulary (e.g.
+*"software development"* when the model learned *"software developmnent"*) are
+embedded and mapped to the closest known word, so the right intent still fires:
+
+```
+Enter Message: Tell me about software development
+Programing, coding or software development, means writing computer code to automate tasks.
 ```
 
 If you change `intents.json` (e.g. add an intent or pattern), delete
